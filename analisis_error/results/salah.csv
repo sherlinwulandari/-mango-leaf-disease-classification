@@ -1,0 +1,8 @@
+Model,Asli,Prediksi,Keyakinan,Foto
+MobileNetV3,Gall_Midge,Powdery_Mildew,56.3,Gall_Midge_Image00251.jpg
+MobileNetV3,Healthy,Die_Back,96.4,Healthy_Image00521.jpg
+MobileNetV3,Sooty_Mould,Gall_Midge,60.7,Sooty_Mould_Image00357.jpg
+MobileNetV3,Sooty_Mould,Gall_Midge,76.1,Sooty_Mould_Image00420.jpg
+MobileNetV3,Sooty_Mould,Gall_Midge,59.7,Sooty_Mould_Image00422.jpg
+MobileNetV3,Sooty_Mould,Gall_Midge,62.9,Sooty_Mould_Image00773.jpg
+ResNet50,Healthy,Bacterial_Canker,37.0,Healthy_Image00521.jpg

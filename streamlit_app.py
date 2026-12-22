@@ -12,6 +12,10 @@ NAMA = {"mobilenet_v3": "MobileNetV3", "resnet50": "ResNet50"}
 R = Path("results")
 st.set_page_config(page_title="Diagnosis Daun Mangga", layout="wide")
 st.markdown("""<style>
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@48,400,0,0&display=block');
+.ms{font-family:'Material Symbols Rounded' !important;font-weight:400;font-style:normal;color:#1F6B43;white-space:nowrap;-webkit-font-smoothing:antialiased}
+.kepala .ms.daun{color:#FFE08F}
+.judul-sisi span.ms{font-size:3.4rem}
 .block-container{max-width:1100px;padding-top:3rem}
 .stApp{background:linear-gradient(135deg,#CDE8B5 0%,#F3EFA8 50%,#FFD08A 100%) fixed}
 header[data-testid="stHeader"]{background:transparent}
@@ -111,7 +115,7 @@ def tabel_md(path):
     rows = [r for r in rows if not all(set(c) <= set("-: ") for c in r)]
     return pd.DataFrame(rows[1:], columns=rows[0]) if len(rows) > 1 else None
 
-st.markdown('<div class="kepala"><span class="daun">🍃</span><h1>Diagnosis Daun Mangga</h1>Periksa daun, bongkar alasan model, lalu cari titik lemahnya.<div class="angka">'
+st.markdown('<div class="kepala"><span class="ms daun">eco</span><h1>Diagnosis Daun Mangga</h1>Periksa daun, bongkar alasan model, lalu cari titik lemahnya.<div class="angka">'
             '<span><b>8</b>kondisi daun</span><span><b>99,2%</b>akurasi MobileNetV3</span><span><b>99,9%</b>akurasi ResNet50</span><span><b>779</b>foto uji</span></div></div>', unsafe_allow_html=True)
 
 models = [n for n in NAMA if Path(f"models/deploy_{n}.pt").exists()]
@@ -119,15 +123,15 @@ if not models:
     st.error("Model belum ada di folder models/. Jalankan train.py dulu."); st.stop()
 
 with st.sidebar:
-    st.markdown('<div class="judul-sisi"><span>🥭</span>Pengaturan</div>', unsafe_allow_html=True)
-    dipakai = st.multiselect("🧠 Model", models, default=models[:1], format_func=NAMA.get)
-    batas = st.slider("🎯 Batas keyakinan", 0.30, 0.95, 0.70, 0.05, help="Di bawah angka ini hasilnya ditandai belum yakin.")
+    st.markdown('<div class="judul-sisi"><span class="ms">eco</span>Pengaturan</div>', unsafe_allow_html=True)
+    dipakai = st.multiselect(":material/psychology: Model", models, default=models[:1], format_func=NAMA.get)
+    batas = st.slider(":material/target: Batas keyakinan", 0.30, 0.95, 0.70, 0.05, help="Di bawah angka ini hasilnya ditandai belum yakin.")
     ada = sorted(SAMPEL)
-    contoh = st.multiselect("🖼️ Foto contoh", ada, default=[k for k in ("Anthracnose", "Healthy", "Sooty_Mould") if k in ada],
+    contoh = st.multiselect(":material/imagesmode: Foto contoh", ada, default=[k for k in ("Anthracnose", "Healthy", "Sooty_Mould") if k in ada],
                             format_func=lambda k: INFO[k][0]) if ada else []
     if not ada:
         st.warning(f"Foto contoh belum ditemukan. Taruh file .jpg di: {Path(__file__).parent / 'contoh'}")
-    unggah = st.file_uploader("📷 Unggah fotomu", type=["jpg", "jpeg", "png"], accept_multiple_files=True)
+    unggah = st.file_uploader(":material/upload: Unggah fotomu", type=["jpg", "jpeg", "png"], accept_multiple_files=True)
 
 def berkas(data, nama):
     f = io.BytesIO(data); f.name = nama
@@ -161,27 +165,27 @@ t0, t1, t2, t3, t4 = st.tabs(["Beranda", "Hasil", "Cara model memutuskan", "Anal
 KOSONG = "Pilih model dan unggah foto daun lewat panel di kiri."
 
 def kartu(judul, isi, ikon):
-    return f'<div class="kartu"><span class="ikon">{ikon}</span><b>{judul}</b>{isi}</div>'
+    return f'<div class="kartu"><span class="ms ikon">{ikon}</span><b>{judul}</b>{isi}</div>'
 
 with t0:
     st.subheader("Cara pakai")
-    for col, args in zip(st.columns(3), [("1. Pilih foto", "Pakai foto contoh atau unggah fotomu di panel kiri.", "📷"),
-                                         ("2. Lihat hasil", "Buka tab Hasil untuk tabel dan grafik diagnosis.", "📊"),
-                                         ("3. Cek alasannya", "Tab Cara model memutuskan menunjukkan area daun yang diperhatikan.", "🔍")]):
+    for col, args in zip(st.columns(3), [("1. Pilih foto", "Pakai foto contoh atau unggah fotomu di panel kiri.", "photo_camera"),
+                                         ("2. Lihat hasil", "Buka tab Hasil untuk tabel dan grafik diagnosis.", "bar_chart"),
+                                         ("3. Cek alasannya", "Tab Cara model memutuskan menunjukkan area daun yang diperhatikan.", "search")]):
         col.markdown(kartu(*args), unsafe_allow_html=True)
     st.subheader("Kondisi daun yang dikenali")
     for n, (kunci_kelas, (label, saran)) in enumerate(INFO.items()):
         if n % 4 == 0: kolom = st.columns(4)
         if kunci_kelas in SAMPEL: gambar(kolom[n % 4], SAMPEL[kunci_kelas])
-        kolom[n % 4].markdown(kartu(label, saran, {"Anthracnose": "🍂", "Bacterial_Canker": "🦠", "Cutting_Weevil": "🪲", "Die_Back": "🥀", "Gall_Midge": "🪰", "Healthy": "🌿", "Powdery_Mildew": "❄️", "Sooty_Mould": "🌫️"}.get(kunci_kelas, "🍃")), unsafe_allow_html=True)
+        kolom[n % 4].markdown(kartu(label, saran, {"Anthracnose": "coronavirus", "Bacterial_Canker": "microbiology", "Cutting_Weevil": "content_cut", "Die_Back": "park", "Gall_Midge": "pest_control", "Healthy": "verified", "Powdery_Mildew": "grain", "Sooty_Mould": "blur_on"}.get(kunci_kelas, "eco")), unsafe_allow_html=True)
 
 with t1:
     if tabel.empty: st.info(KOSONG)
     else:
         x, y, z = st.columns(3)
-        x.metric("🍃 Foto diperiksa", len(siap))
-        y.metric("✅ Prediksi yakin", int((tabel["Status"] == "Yakin").sum()))
-        z.metric("⚠️ Prediksi ragu", int((tabel["Status"] != "Yakin").sum()))
+        x.metric(":material/eco: Foto diperiksa", len(siap))
+        y.metric(":material/check_circle: Prediksi yakin", int((tabel["Status"] == "Yakin").sum()))
+        z.metric(":material/warning: Prediksi ragu", int((tabel["Status"] != "Yakin").sum()))
         for i in siap:
             kiri, kanan = st.columns([1, 3])
             gambar(kiri, hasil[dipakai[0]][i]["img"], files[i].name)
@@ -195,7 +199,7 @@ with t1:
                 saran = h["saran"][top] if yakin else "Foto ulang di tempat terang atau tanyakan ke penyuluh."
                 kanan.markdown(f'<div class="hasil"><div class="cincin" style="background:conic-gradient({warna} {p * 360:.0f}deg,#E4E9D8 0)"><div>{p * 100:.0f}%</div></div>'
                                f'<div class="rinci"><span class="lencana" style="background:{warna}">{"Yakin" if yakin else "Belum yakin"}</span> <small>{NAMA[m]}</small>'
-                               f'<h3>{top}</h3>{peluang}<p>💡 {saran}</p></div></div>', unsafe_allow_html=True)
+                               f'<h3>{top}</h3>{peluang}<p><span class="ms">lightbulb</span> {saran}</p></div></div>', unsafe_allow_html=True)
         st.subheader("Tabel hasil")
         st.dataframe(tabel, hide_index=True, column_config={"Keyakinan (%)": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.1f")})
         st.download_button("Unduh tabel (CSV)", tabel.to_csv(index=False), "hasil_diagnosis.csv", "text/csv")

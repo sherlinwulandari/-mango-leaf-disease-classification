@@ -111,9 +111,15 @@ def batang(df, x, y, color=None):
     st.altair_chart(alt.Chart(df).mark_bar(color="#1F6B43").encode(**enc).properties(width="container"))
 
 def tabel_md(path):
-    rows = [[c.strip(" *") for c in l.strip().strip("|").split("|")] for l in path.read_text().splitlines() if l.strip().startswith("|")]
-    rows = [r for r in rows if not all(set(c) <= set("-: ") for c in r)]
-    return pd.DataFrame(rows[1:], columns=rows[0]) if len(rows) > 1 else None
+    # comparison.md berisi beberapa tabel; tiap tabel dibaca terpisah
+    tabel, rows = [], []
+    for l in path.read_text().splitlines() + [""]:
+        if l.strip().startswith("|"):
+            r = [c.strip(" *") for c in l.strip().strip("|").split("|")]
+            if not all(set(c) <= set("-: ") for c in r): rows.append(r)
+        elif rows:
+            tabel.append(pd.DataFrame(rows[1:], columns=rows[0])); rows = []
+    return tabel
 
 st.markdown('<div class="kepala"><span class="ms daun">eco</span><h1>Diagnosis Daun Mangga</h1>Periksa daun, bongkar alasan model, lalu cari titik lemahnya.<div class="angka">'
             '<span><b>8</b>kondisi daun</span><span><b>99,2%</b>akurasi MobileNetV3</span><span><b>99,9%</b>akurasi ResNet50</span><span><b>779</b>foto uji</span></div></div>', unsafe_allow_html=True)
@@ -301,10 +307,13 @@ with t3:
     else: st.caption("File belum ada di folder results/.")
 
 with t4:
-    df = tabel_md(R / "comparison.md") if (R / "comparison.md").exists() else None
-    if df is not None: st.dataframe(df, hide_index=True)
-    elif (R / "comparison.md").exists(): st.markdown((R / "comparison.md").read_text())
-    else: st.info("Belum ada hasil. Jalankan train.py dulu.")
+    semua = tabel_md(R / "comparison.md") if (R / "comparison.md").exists() else []
+    if not semua: st.info("Belum ada hasil. Jalankan train.py dulu.")
+    nama_kolom = {"index": "Model", "accuracy": "Accuracy", "macro_f1": "Macro F1", "size_mb": "Ukuran (MB)", "train_minutes": "Waktu latih (menit)",
+                  "mobilenet_v3": "MobileNetV3", "resnet50": "ResNet50", "ensemble": "Ensemble"}
+    for n, df in enumerate(semua):
+        st.subheader("Perbandingan keseluruhan" if n == 0 else "F1 tiap kelas")
+        st.dataframe(df.rename(columns={**nama_kolom, "index": "Model" if n == 0 else "Kelas"}), hide_index=True)
     for f, cap in [("comparison.png", "Accuracy dan macro F1"), ("f1_per_class.png", "F1 per kelas")]:
         if (R / f).exists(): st.image(str(R / f), caption=cap, width=700)
 

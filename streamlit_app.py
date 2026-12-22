@@ -82,6 +82,12 @@ def gambar(tempat, img, caption="", width=None):
     tempat.markdown(f'<figure class="foto"><img src="data:image/jpeg;base64,{base64.b64encode(buf.getvalue()).decode()}" style="width:{lebar}">'
                     f'<figcaption>{escape(caption)}</figcaption></figure>', unsafe_allow_html=True)
 
+def bukan_daun(h):
+    # penyaring sederhana: hampir tidak ada warna hijau. Mati pucuk dikecualikan karena daunnya cokelat.
+    hue, sat, val = np.asarray(h["img"].convert("HSV"), float).transpose(2, 0, 1)
+    hijau = ((hue >= 35) & (hue <= 115) & (sat >= 50) & (val >= 30)).mean()
+    return hijau < 0.03 and max(h["prob"], key=h["prob"].get) != INFO["Die_Back"][0]
+
 @st.cache_resource(max_entries=1)  # RAM terbatas: satu model saja
 def load(name):
     ck = torch.load(f"models/deploy_{name}.pt", map_location="cpu")
@@ -166,8 +172,9 @@ for i in siap:
     for m in dipakai:
         prob = hasil[m][i]["prob"]
         top = max(prob, key=prob.get)
-        rows.append({"Foto": nama_file[i], "Model": NAMA[m], "Prediksi": top, "Keyakinan (%)": round(prob[top] * 100, 1),
-                     "Status": "Yakin" if prob[top] >= batas else "Belum yakin"})
+        tolak = bukan_daun(hasil[m][i])
+        rows.append({"Foto": nama_file[i], "Model": NAMA[m], "Prediksi": "Bukan daun" if tolak else top, "Keyakinan (%)": round(prob[top] * 100, 1),
+                     "Status": "Ditolak" if tolak else "Yakin" if prob[top] >= batas else "Belum yakin"})
 tabel = pd.DataFrame(rows)
 
 t0, t1, t2, t3, t4 = st.tabs(["Beranda", "Hasil", "Cara model memutuskan", "Analisis error", "Perbandingan model"])
@@ -205,6 +212,9 @@ with t1:
                 yakin = p >= batas
                 warna = "#1F6B43" if yakin else "#B3741A"
                 peluang = "".join(f'<small>{k}: {v * 100:.1f}%</small><div class="batang"><i style="width:{v * 100:.1f}%"></i></div>' for k, v in urut)
+                if bukan_daun(h):
+                    kanan.warning(f"**Sepertinya ini bukan daun mangga** ({NAMA[m]}). Foto satu helai daun dari dekat dengan latar polos.")
+                    continue
                 saran = h["saran"][top] if yakin else "Foto ulang di tempat terang atau tanyakan ke penyuluh."
                 kanan.markdown(f'<div class="hasil"><div class="cincin" style="background:conic-gradient({warna} {p * 360:.0f}deg,#E4E9D8 0)"><div>{p * 100:.0f}%</div></div>'
                                f'<div class="rinci"><span class="lencana" style="background:{warna}">{"Yakin" if yakin else "Belum yakin"}</span> <small>{NAMA[m]}</small>'
@@ -229,6 +239,7 @@ with t2:
             h = hasil[m][i]
             top = max(h["prob"], key=h["prob"].get)
             st.subheader(f"{NAMA[m]}: {top if h['prob'][top] >= batas else 'belum yakin'}")
+            if bukan_daun(h): st.warning("Foto ini sepertinya bukan daun mangga, jadi tebakan di bawah tidak bisa dipakai.")
             panas = Image.fromarray((matplotlib.colormaps["inferno"](h["cam"])[..., :3] * 255).astype(np.uint8))
             topeng = Image.fromarray(((h["cam"] >= fokus) * 255).astype(np.uint8))
             asli = np.asarray(h["img"])

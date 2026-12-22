@@ -128,22 +128,25 @@ models = [n for n in NAMA if Path(f"models/deploy_{n}.pt").exists()]
 if not models:
     st.error("Model belum ada di folder models/. Jalankan train.py dulu."); st.stop()
 
+batas = 0.70  # di bawah ini ditandai "Belum yakin"
+
 with st.sidebar:
     st.markdown('<div class="judul-sisi"><span class="ms">eco</span>Pengaturan</div>', unsafe_allow_html=True)
     dipakai = st.multiselect(":material/psychology: Model", models, default=models[:1], format_func=NAMA.get)
-    batas = st.slider(":material/target: Batas keyakinan", 0.30, 0.95, 0.70, 0.05, help="Di bawah angka ini hasilnya ditandai belum yakin.")
     ada = sorted(SAMPEL)
     contoh = st.multiselect(":material/imagesmode: Foto contoh", ada, default=[k for k in ("Anthracnose", "Healthy", "Sooty_Mould") if k in ada],
                             format_func=lambda k: INFO[k][0]) if ada else []
     if not ada:
         st.warning(f"Foto contoh belum ditemukan. Taruh file .jpg di: {Path(__file__).parent / 'contoh'}")
+    # kamera baru dinyalakan kalau diminta, supaya browser tidak langsung minta izin
+    jepret = st.camera_input("Arahkan ke satu helai daun") if st.toggle(":material/photo_camera: Pakai kamera") else None
     unggah = st.file_uploader(":material/upload: Unggah fotomu", type=["jpg", "jpeg", "png"], accept_multiple_files=True)
 
 def berkas(data, nama):
     f = io.BytesIO(data); f.name = nama
     return f
 
-files = (list(unggah) + [berkas(SAMPEL[k].read_bytes(), f"{k}.jpg") for k in contoh])[:10]
+files = (([berkas(jepret.getvalue(), "kamera.jpg")] if jepret else []) + list(unggah) + [berkas(SAMPEL[k].read_bytes(), f"{k}.jpg") for k in contoh])[:10]
 asal = {f"{k}.jpg": INFO[k][0] for k in contoh}
 
 hasil = {}
@@ -175,7 +178,7 @@ def kartu(judul, isi, ikon):
 
 with t0:
     st.subheader("Cara pakai")
-    for col, args in zip(st.columns(3), [("1. Pilih foto", "Pakai foto contoh atau unggah fotomu di panel kiri.", "photo_camera"),
+    for col, args in zip(st.columns(3), [("1. Pilih foto", "Pakai foto contoh, unggah, atau jepret dengan kamera di panel kiri.", "photo_camera"),
                                          ("2. Lihat hasil", "Buka tab Hasil untuk tabel dan grafik diagnosis.", "bar_chart"),
                                          ("3. Cek alasannya", "Tab Cara model memutuskan menunjukkan area daun yang diperhatikan.", "search")]):
         col.markdown(kartu(*args), unsafe_allow_html=True)

@@ -1,61 +1,137 @@
-# Klasifikasi Penyakit dan Hama pada Daun Mangga (MobileNetV3, ResNet50, Grad-CAM)
+# Diagnosis Penyakit dan Hama Daun Mangga
 
-## 1. Deskripsi proyek
-Penyakit dan hama daun sering baru dikenali setelah menyebar. Proyek ini membuat web untuk membantu mengenali 8 kondisi daun mangga dari foto, menampilkan bagian yang memengaruhi keputusan model, dan memberi saran awal.
+Klasifikasi 8 kondisi daun mangga dengan **MobileNetV3** dan **ResNet50**, dilengkapi penjelasan **Grad-CAM** dan web interaktif Streamlit.
+
+Tugas UAP Machine Learning, Universitas Muhammadiyah Malang.
+Disusun oleh: **(isi nama)** / **(isi NIM)**
+
+**Live demo:** (isi link streamlit.app)
+
+## Daftar isi
+[Latar belakang](#latar-belakang) · [Dataset](#dataset) · [Model](#model) · [Hasil](#hasil-dan-perbandingan) · [Analisis error](#analisis-error) · [Fitur web](#fitur-web) · [Instalasi](#instalasi) · [Struktur](#struktur-proyek)
+
+## Latar belakang
+Penyakit dan hama daun mangga sering baru dikenali setelah menyebar. Proyek ini bertujuan membuat alat bantu yang mengenali kondisi daun dari foto, menunjukkan bagian foto yang memengaruhi keputusan model, dan memberi saran awal. Alat ini bukan pengganti ahli tanaman.
 
 ## Dataset
-MLD24 (Shakib, Mustofa, Ahad, 2024), Mendeley Data, https://data.mendeley.com/datasets/6dvpywm2m2
-6.400 gambar 240x240; 1.214 duplikat persis dibuang, tersisa 5.186. Foto yang terdeteksi mirip ditaruh di split yang sama: 3.627 train, 780 validasi, 779 test.
+Sumber: [MLD24, Mendeley Data](https://data.mendeley.com/datasets/6dvpywm2m2) (Shakib, Mustofa, Ahad, 2024).
 
-## 2. Cara instalasi
-Prasyarat: Python 3.10+, Git. Training disarankan di GPU (Google Colab).
+Dataset berisi 6.400 gambar. Setelah 1.214 duplikat persis dibuang tersisa **5.186 gambar**. Foto yang terdeteksi mirip ditaruh pada bagian yang sama agar tidak bocor ke data uji.
 
-    git clone <url-repo-ini>
-    cd <nama-repo>
-    python -m venv .venv
-    .venv\\Scripts\\activate          # Windows;  Linux/Mac: source .venv/bin/activate
-    pip install -r requirements-train.txt     # atau: pdm init -n && pdm add -r requirements-train.txt
+| Pembagian | Jumlah |
+|---|---|
+| Latih | 3.627 |
+| Validasi | 780 |
+| Uji | 779 |
 
-Training:
-1. Unduh MLD24.zip dari Mendeley, ekstrak ke folder `mld24` (isinya folder `MLD24` berisi 8 folder kelas).
-2. `python train.py --data mld24` (opsional `--epochs 15`).
-3. Hasil di `results/`, bobot model di `models/`.
+| Kelas | Arti | Jumlah |
+|---|---|---|
+| Anthracnose | Antraknosa | 678 |
+| Bacterial_Canker | Kanker bakteri | 800 |
+| Cutting_Weevil | Kumbang pemotong daun | 369 |
+| Die_Back | Mati pucuk | 386 |
+| Gall_Midge | Lalat puru daun | 726 |
+| Healthy | Sehat | 639 |
+| Powdery_Mildew | Embun tepung | 788 |
+| Sooty_Mould | Embun jelaga | 800 |
 
-Menjalankan web: `streamlit run streamlit_app.py` (butuh `models/deploy_*.pt` dari langkah training).
+**Preprocessing:** ubah ukuran ke 224×224 dan normalisasi ImageNet.
+**Augmentasi (hanya data latih, dilakukan saat training):** random resized crop, flip horizontal, rotasi 20°, dan variasi kecerahan serta kontras.
+**Ketimpangan kelas:** ditangani dengan class weight pada fungsi loss.
 
-Deployment (satu metode: Streamlit Community Cloud, gratis):
-1. Commit folder `results/` dan kedua file `models/deploy_*.pt` (MobileNetV3 sekitar 10-20 MB, ResNet50 fp16 sekitar 50 MB; jangan commit `mobilenet_v3.pt` / `resnet50.pt` penuh karena ResNet50 melewati batas 100 MB GitHub). Web memuat satu model dalam satu waktu karena RAM gratis sekitar 1 GB. Kalau app crash saat memilih ResNet50, hapus `models/deploy_resnet50.pt` dari repo; tab Perbandingan Model tetap menampilkan hasil kedua model.
-2. Buka https://share.streamlit.io, login dengan GitHub, klik New app, pilih repo dan branch, isi main file `streamlit_app.py`, lalu Deploy.
-3. Salin link `*.streamlit.app` ke README (bagian Live Demo) dan spreadsheet. App tidur kalau 12 jam tanpa pengunjung; buka lagi untuk membangunkan.
+## Model
+| | MobileNetV3-Large | ResNet50 |
+|---|---|---|
+| Alasan dipilih | Ringan, cocok untuk deployment | Pembanding yang lebih dalam |
+| Ukuran bobot | 17,1 MB | 94,4 MB |
+| Epoch berjalan (maks. 15) | 11 | 12 |
+| Waktu latih | 3,5 menit | 7,8 menit |
 
-## 3. Model
-- MobileNetV3-Large: ringan, cocok untuk server kecil atau perangkat terbatas.
-- ResNet50: lebih dalam dan lebih berat, sebagai pembanding.
-Keduanya transfer learning dari ImageNet: 3 epoch melatih classifier, lalu fine-tuning. Class weight untuk ketimpangan, augmentasi hanya pada data train, model terbaik dipilih dari macro F1 validasi. Ensemble (rata-rata probabilitas) diuji sebagai tambahan.
+Keduanya memakai transfer learning dari ImageNet. Tiga epoch pertama hanya melatih classifier (learning rate 0,001), lalu seluruh lapisan di-fine-tune (0,0001) dengan AdamW. Early stopping berpatokan pada macro F1 validasi.
 
-## 4. Hasil dan analisis
-| Model | Accuracy | Macro F1 | Ukuran (MB) | Waktu latih (menit) |
-|---|---|---|---|---|
-| MobileNetV3 | isi dari results/metrics.json | | | |
-| ResNet50 | | | | |
-| Ensemble | | | - | - |
+## Hasil dan perbandingan
+| Model | Accuracy | Macro F1 |
+|---|---|---|
+| MobileNetV3 | 99,23% | 99,28% |
+| ResNet50 | **99,87%** | **99,88%** |
+| Ensemble (rata-rata probabilitas) | 99,87% | 99,83% |
 
-![Perbandingan](results/comparison.png)
-![CM MobileNetV3](results/cm_mobilenet_v3.png)
-![CM ResNet50](results/cm_resnet50.png)
+![Perbandingan accuracy dan F1](results/comparison.png)
 
-Tabel lengkap: `results/comparison.md`; F1 per kelas: `results/f1_per_class.png`.
+![F1 per kelas](results/f1_per_class.png)
 
-### Explainable AI (Grad-CAM)
-Peta panas dari lapisan konvolusi terakhir menunjukkan bagian foto yang paling memengaruhi prediksi. Dipakai juga untuk mengecek apakah model melihat daun atau latar.
+| MobileNetV3 | ResNet50 |
+|---|---|
+| ![CM MobileNetV3](results/cm_mobilenet_v3.png) | ![CM ResNet50](results/cm_resnet50.png) |
 
-### Analisis kesalahan
-Dibuat otomatis oleh `train.py` pada model terbaik: `results/errors.csv` (foto yang salah, diurutkan dari yang paling yakin), `results/top_confusions.csv`, `results/error_summary.md`, `results/error_examples.png`.
-Yang dibahas: pasangan kelas yang tertukar dan alasannya (bentuk bercak mirip?), apakah keyakinan saat salah lebih rendah dari saat benar (dasar ambang 70% di web), dan apakah Grad-CAM pada foto salah melihat area yang keliru.
+ResNet50 lebih akurat, tetapi selisihnya kecil (sekitar 0,6 poin) sementara ukurannya lebih dari lima kali lipat. Untuk web dan perangkat terbatas, MobileNetV3 lebih efisien.
 
-Analisis (tulis setelah training): model mana unggul, kelas yang sering tertukar, apakah Grad-CAM melihat daun atau latar.
+## Analisis error
+| Temuan pada 779 foto uji | MobileNetV3 | ResNet50 |
+|---|---|---|
+| Jumlah salah | 6 | 1 |
+| Kesalahan utama | 4 embun jelaga ditebak lalat puru | 1 daun sehat ditebak kanker bakteri |
 
-Batasan: foto latih berlatar polos, deteksi foto mirip tidak sempurna, dan foto di luar 8 kelas tetap dipaksa masuk salah satu kelas.
+- Foto yang salah pada ResNet50 nyaris tidak memperlihatkan daun, dengan keyakinan hanya 37%.
+- MobileNetV3 pernah salah dengan keyakinan 96%, jadi ambang keyakinan tidak menangkap semua kesalahan.
 
-## 5. Live demo
-(isi tautan)
+**Uji ketahanan** (akurasi pada 160 foto uji, 20 per kelas):
+
+| Kondisi | MobileNetV3 | ResNet50 |
+|---|---|---|
+| Asli | 99,4% | 100% |
+| Gelap | 96,2% | 85,6% |
+| Terlalu terang | 99,4% | 99,4% |
+| Buram | 56,9% | 58,1% |
+| Miring 45° | 98,8% | 99,4% |
+
+Kelemahan terbesar kedua model adalah **foto buram**.
+
+**Keterbatasan:** foto uji berasal dari sumber yang sama dengan data latih, sehingga akurasi di kebun nyata bisa lebih rendah. Foto di luar 8 kelas tetap dipaksa masuk salah satu kelas.
+
+**Rencana pengembangan:** augmentasi blur, pengujian dengan foto lapangan, dan penolakan foto yang bukan daun mangga.
+
+## Fitur web
+- Pilih satu model atau bandingkan keduanya, dengan ambang keyakinan yang bisa diatur.
+- Foto contoh atau unggah sendiri (maksimal 10).
+- Kartu diagnosis, tabel, grafik, dan unduh CSV.
+- **Grad-CAM** (XAI): peta panas area yang memengaruhi prediksi.
+- Analisis error interaktif: label asli, matriks kebingungan, serta slider kecerahan, buram, dan putar.
+- Perbandingan performa kedua model.
+
+## Instalasi
+Perlu Python 3.10 atau lebih baru dan Git.
+
+```bash
+git clone https://github.com/sherlinwulandari/-mango-leaf-disease-classification.git mango-leaf
+cd mango-leaf
+python -m venv .venv
+.venv\Scripts\activate          # Linux/Mac: source .venv/bin/activate
+pip install -r requirements.txt
+streamlit run streamlit_app.py
+```
+
+Model siap pakai sudah ada di `models/`.
+
+**Melatih ulang (opsional, disarankan dengan GPU):** unduh MLD24, ekstrak ke folder `mld24`, lalu jalankan:
+
+```bash
+pip install -r requirements-train.txt
+python train.py --data mld24
+```
+
+**Deployment:** Streamlit Community Cloud, branch `main`, file utama `streamlit_app.py`.
+
+## Struktur proyek
+```
+├── streamlit_app.py     aplikasi web
+├── model.py             arsitektur, transformasi, Grad-CAM
+├── train.py             training dan evaluasi
+├── info.py              nama kelas dan saran penanganan
+├── models/              bobot untuk deployment
+├── results/             metrik, grafik, dan foto salah prediksi
+├── data/                daftar pembagian data
+└── contoh/              foto contoh dari data uji
+```
+
+**Teknologi:** Python, PyTorch, torchvision, Streamlit, Pandas, Altair, Matplotlib.

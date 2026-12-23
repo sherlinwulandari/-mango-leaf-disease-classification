@@ -3,9 +3,9 @@
 Klasifikasi 8 kondisi daun mangga dengan **MobileNetV3** dan **ResNet50**, dilengkapi penjelasan **Grad-CAM** dan web interaktif Streamlit.
 
 Tugas UAP Machine Learning, Universitas Muhammadiyah Malang.
-Disusun oleh: **(isi nama)** / **(isi NIM)**
+Disusun oleh: **Sherlin Wulandari** / **202310370311147**
 
-**Live demo:** (isi link streamlit.app)
+**Live demo:** https://diagnosis-daun-mangga.streamlit.app/
 
 ## Daftar isi
 [Latar belakang](#latar-belakang) · [Dataset](#dataset) · [Model](#model) · [Hasil](#hasil-dan-perbandingan) · [Analisis error](#analisis-error) · [Fitur web](#fitur-web) · [Instalasi](#instalasi) · [Struktur](#struktur-proyek)
